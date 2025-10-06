@@ -1,2 +1,35 @@
+# IDE and editor files
 .idea
+.vscode
 .DS_Store
+
+# Python
+__pycache__/
+*.pyc
+*.pyd
+*.pyo
+*.egg-info/
+.Python
+build/
+dist/
+venv/
+.env/
+
+# Django
+*.log
+*.pot
+local_settings.py
+db.sqlite3
+
+# Testing and coverage
+.tox/
+.coverage
+htmlcov/
+.pytest_cache/
+
+# Deployment files
+*.tar.gz
+*.zip
+
+# Other temporary files
+tmp/

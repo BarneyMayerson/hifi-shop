@@ -10,6 +10,23 @@ requires-python = ">=3.11"
 [tool.poetry.dependencies]
 django = "^5.2.6"
 diploma-frontend = { path = "diploma-frontend/dist/diploma-frontend-0.6.tar.gz" }
+djangorestframework = "^3.16.1"
+
+[tool.poetry.group.dev.dependencies]
+pytest-django = "^4.11.1"
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "megano_backend.settings"
+pythonpath = ["megano_backend"]
+python_files = ["test_*.py", "*_test.py"]
+addopts = [
+    "--import-mode=importlib",
+    "--reuse-db",
+]
+markers = [
+    "auth: tests for account api routes",
+    "auth_utils: tests for auth_app hepler functions",
+]
 
 
 [build-system]
