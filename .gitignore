@@ -33,3 +33,7 @@ htmlcov/
 
 # Other temporary files
 tmp/
+
+# All uploaded media files
+/media/
+!/media/.gitkeep

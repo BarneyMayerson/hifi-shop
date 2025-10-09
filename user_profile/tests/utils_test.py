@@ -4,7 +4,7 @@ from django.contrib.auth.models import User
 from ..utils import get_display_name
 
 
-@pytest.mark.auth_utils
+@pytest.mark.user_profile_utils
 class TestGetDisplayName:
     """Test suite for get_display_name utility function"""
 
