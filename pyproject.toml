@@ -27,6 +27,11 @@ markers = [
     "auth: tests for account api routes",
     "user_profile_utils: tests for user_profile hepler functions",
     "user_profile: tests fo user profile api routes",
+    "catalog: tests for catalog api routes",
+    "product_popular: tests for popular products api route",
+    "product_limited: tests for limited products api route",
+    "banners: tests for banners api route",
+    "sales: tests for sales api route",
 ]
 
 

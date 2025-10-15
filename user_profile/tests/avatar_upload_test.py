@@ -10,7 +10,7 @@ User = get_user_model()
 
 
 @pytest.mark.django_db
-@pytest.mark.user_profile_avatar
+@pytest.mark.user_profile
 class TestAvatarUpload:
     """Test suite for POST /api/profile/avatar"""
 
