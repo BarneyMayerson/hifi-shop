@@ -36,6 +36,7 @@ markers = [
     "banners: tests for banners api route",
     "sales: tests for sales api route",
     "product: tests for product api routes",
+    "product_review: tests for product review api routes",
 ]
 
 

@@ -1,14 +1,21 @@
 from django.conf import settings
+from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import status
-from rest_framework.generics import ListAPIView, RetrieveAPIView
+from rest_framework.generics import ListAPIView, RetrieveAPIView, CreateAPIView
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .models import Category, Product, Sale
 from .paginations import CatalogPagination, SalesPagination
-from .serializers import CategorySerializer, ProductShortSerializer, SaleItemSerializer, ProductFullSerializer
+from .serializers import (
+    CategorySerializer,
+    ProductShortSerializer,
+    SaleItemSerializer,
+    ProductFullSerializer,
+    ReviewSerializer,
+)
 
 
 class CategoriesView(APIView):
@@ -172,5 +179,23 @@ class ProductDetailView(RetrieveAPIView):
     lookup_field = "id"
 
     def get_queryset(self):
-        # Оптимизируем запросы с select_related и prefetch_related
         return Product.objects.select_related("category").prefetch_related("images", "tags")
+
+
+class ProductReviewView(CreateAPIView):
+    """Handle POST /api/product/{id}/review."""
+
+    serializer_class = ReviewSerializer
+
+    def create(self, request, *args, **kwargs):
+        product_id = self.kwargs.get("id")
+        product = get_object_or_404(Product, id=product_id)
+
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        review = serializer.save(product=product)
+        review.update_product_rating()
+        reviews = product.reviews.all()
+        response_serializer = ReviewSerializer(reviews, many=True)
+
+        return Response(response_serializer.data, status=status.HTTP_200_OK)

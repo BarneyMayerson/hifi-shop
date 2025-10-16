@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import Category, ProductImage, Product, Tag, Sale
+from .models import Category, ProductImage, Product, Tag, Sale, Review
 
 
 class CategorySerializer(serializers.ModelSerializer):
@@ -131,12 +131,35 @@ class SaleItemSerializer(serializers.ModelSerializer):
         return obj.date_to.strftime("%m-%d")
 
 
+class ReviewSerializer(serializers.ModelSerializer):
+    """Serializer for Review model matching Swagger schema."""
+
+    class Meta:
+        model = Review
+        fields = ["author", "email", "text", "rate", "date"]
+        read_only_fields = ["date"]
+
+    def validate_rate(self, value):
+        """Ensure rate is between 1 and 5"""
+        if value < 1 or value > 5:
+            raise serializers.ValidationError("Rating must be between 1 and 5")
+
+        return value
+
+    def validate_email(self, value):
+        """Basic email validation"""
+        if not value or "@" not in value:
+            raise serializers.ValidationError("Enter a valid email address")
+
+        return value
+
+
 class ProductFullSerializer(serializers.ModelSerializer):
     """Serializer for full product details matching ProductFull schema."""
 
     images = ProductImageSerializer(many=True, read_only=True, source="images.all")
     tags = serializers.SerializerMethodField()
-    reviews = serializers.SerializerMethodField()  # empty for now
+    reviews = ReviewSerializer(many=True, read_only=True, source="reviews.all")
     specifications = serializers.SerializerMethodField()  # empty for now
     freeDelivery = serializers.BooleanField(source="free_delivery")
     fullDescription = serializers.CharField(source="full_description")
@@ -164,10 +187,6 @@ class ProductFullSerializer(serializers.ModelSerializer):
     def get_tags(self, obj):
         """Return tag names as list of strings."""
         return [tag.name for tag in obj.tags.all()]
-
-    def get_reviews(self, obj):
-        """Return empty list for now (will implement later)."""
-        return []
 
     def get_specifications(self, obj):
         """Return empty list for now (will implement later)."""
