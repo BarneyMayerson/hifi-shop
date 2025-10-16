@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     "user_profile",
     "catalog",
     "basket",
+    "orders",
 ]
 
 MIDDLEWARE = [
