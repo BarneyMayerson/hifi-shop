@@ -1,14 +1,14 @@
 from django.conf import settings
 from django.utils import timezone
 from rest_framework import status
-from rest_framework.generics import ListAPIView
+from rest_framework.generics import ListAPIView, RetrieveAPIView
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .models import Category, Product, Sale
 from .paginations import CatalogPagination, SalesPagination
-from .serializers import CategorySerializer, ProductShortSerializer, SaleItemSerializer
+from .serializers import CategorySerializer, ProductShortSerializer, SaleItemSerializer, ProductFullSerializer
 
 
 class CategoriesView(APIView):
@@ -162,3 +162,15 @@ class SalesView(ListAPIView):
         )
 
         return queryset
+
+
+class ProductDetailView(RetrieveAPIView):
+    """Return full details for a specific product."""
+
+    queryset = Product.objects.all()
+    serializer_class = ProductFullSerializer
+    lookup_field = "id"
+
+    def get_queryset(self):
+        # Оптимизируем запросы с select_related и prefetch_related
+        return Product.objects.select_related("category").prefetch_related("images", "tags")

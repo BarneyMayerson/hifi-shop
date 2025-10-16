@@ -77,7 +77,7 @@ class Product(models.Model):
     free_delivery = models.BooleanField(verbose_name="Free delivery", default=False)
     date = models.DateTimeField(verbose_name="Date added", auto_now_add=True)
     rating = models.FloatField(verbose_name="Rating", default=0.0)
-    reviews_count = models.PositiveIntegerField(verbose_name="Число отзывов", default=0)
+    reviews_count = models.PositiveIntegerField(verbose_name="Reviews count", default=0)
     tags = models.ManyToManyField(to=Tag, blank=True, related_name="products")
 
     class Meta:
