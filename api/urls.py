@@ -5,4 +5,5 @@ urlpatterns = [
     path("", include("user_profile.urls")),
     path("", include("catalog.urls")),
     path("", include("basket.urls")),
+    path("", include("orders.urls")),
 ]
