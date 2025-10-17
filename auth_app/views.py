@@ -6,7 +6,8 @@ from http import HTTPStatus
 from django.contrib.auth import login, get_user_model, authenticate
 from django.db import transaction
 from django.http import JsonResponse
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
 
@@ -98,6 +99,7 @@ def parse_json_from_body(view_func):
 
 
 @api_view(["POST"])
+@permission_classes([AllowAny])
 @parse_json_from_body
 def sign_up(request: Request) -> Response:
     """User registration endpoint."""
@@ -129,9 +131,7 @@ def sign_up(request: Request) -> Response:
 
         login(request, user)
 
-        return Response(
-            data={"message": "success", "user_id": user.id}, status=HTTPStatus.OK
-        )
+        return Response(data={"message": "success", "user_id": user.id}, status=HTTPStatus.OK)
 
     except Exception as e:
         return Response(
@@ -141,6 +141,7 @@ def sign_up(request: Request) -> Response:
 
 
 @api_view(["POST"])
+@permission_classes([AllowAny])
 @parse_json_from_body
 def sign_in(request: Request) -> Response:
     """User sign-in endpoint."""
@@ -176,6 +177,7 @@ def sign_in(request: Request) -> Response:
 
 
 @api_view(["POST"])
+@permission_classes([AllowAny])
 def sign_out(request: Request) -> Response:
     """User sign-out endpoint."""
     from django.contrib.auth import logout

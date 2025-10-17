@@ -3,11 +3,12 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.generics import ListAPIView, RetrieveAPIView, CreateAPIView
+from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import Category, Product, Sale
+from .models import Category, Product, Sale, Tag
 from .paginations import CatalogPagination, SalesPagination
 from .serializers import (
     CategorySerializer,
@@ -15,10 +16,13 @@ from .serializers import (
     SaleItemSerializer,
     ProductFullSerializer,
     ReviewSerializer,
+    TagSerializer,
 )
 
 
 class CategoriesView(APIView):
+    permission_classes = [AllowAny]
+
     def get(self, request: Request) -> Response:
         categories = Category.objects.all()
         serializer = CategorySerializer(
@@ -35,6 +39,7 @@ class CatalogListView(ListAPIView):
 
     queryset = Product.objects.all()
     serializer_class = ProductShortSerializer
+    permission_classes = [AllowAny]
     pagination_class = CatalogPagination
 
     def get_queryset(self):
@@ -108,6 +113,7 @@ class PopularProductsView(ListAPIView):
     """Return list of limited products (low stock items)."""
 
     serializer_class = ProductShortSerializer
+    permission_classes = [AllowAny]
 
     def get_queryset(self):
         return Product.objects.all().order_by("-rating", "-reviews_count")
@@ -117,6 +123,7 @@ class LimitedProductsView(ListAPIView):
     """Return list of popular products. Popularity is determined by rating and reviews count."""
 
     serializer_class = ProductShortSerializer
+    permission_classes = [AllowAny]
 
     def get_queryset(self):
         queryset = Product.objects.filter(
@@ -134,6 +141,7 @@ class BannersView(ListAPIView):
     """
 
     serializer_class = ProductShortSerializer
+    permission_classes = [AllowAny]
 
     def get_queryset(self):
         from django.db.models import Exists, OuterRef
@@ -158,6 +166,7 @@ class SalesView(ListAPIView):
 
     serializer_class = SaleItemSerializer
     pagination_class = SalesPagination
+    permission_classes = [AllowAny]
 
     def get_queryset(self):
         today = timezone.now().date()
@@ -176,6 +185,7 @@ class ProductDetailView(RetrieveAPIView):
 
     queryset = Product.objects.all()
     serializer_class = ProductFullSerializer
+    permission_classes = [AllowAny]
     lookup_field = "id"
 
     def get_queryset(self):
@@ -186,6 +196,7 @@ class ProductReviewView(CreateAPIView):
     """Handle POST /api/product/{id}/review."""
 
     serializer_class = ReviewSerializer
+    permission_classes = [AllowAny]
 
     def create(self, request, *args, **kwargs):
         product_id = self.kwargs.get("id")
@@ -199,3 +210,19 @@ class ProductReviewView(CreateAPIView):
         response_serializer = ReviewSerializer(reviews, many=True)
 
         return Response(response_serializer.data, status=status.HTTP_200_OK)
+
+
+class TagsView(ListAPIView):
+    """GET /api/tags - Get list of tags. Optional filtering by category."""
+
+    serializer_class = TagSerializer
+    permission_classes = [AllowAny]
+
+    def get_queryset(self):
+        queryset = Tag.objects.all()
+        category_id = self.request.query_params.get("category")
+
+        if category_id:
+            queryset = queryset.filter(products__category_id=category_id).distinct()
+
+        return queryset.order_by("-priority", "name")
