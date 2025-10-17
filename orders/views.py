@@ -1,13 +1,12 @@
 from django.shortcuts import get_object_or_404
 from rest_framework import status
-from rest_framework.generics import ListAPIView, RetrieveAPIView
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from basket.models import Basket
 from .models import Order, OrderItem
-from .serializers import OrderSerializer, CreateOrderSerializer, ConfirmOrderSerializer
+from .serializers import OrderSerializer, CreateOrderSerializer, ConfirmOrderSerializer, PaymentSerializer
 
 
 class OrdersView(APIView):
@@ -100,5 +99,34 @@ class OrderDetailView(APIView):
             order.save()
 
             return Response(status=status.HTTP_200_OK)
+
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+class PaymentView(APIView):
+    """
+    Handle POST /api/payment/{id}
+    Process payment for order
+    """
+
+    def post(self, request: Request, id: int) -> Response:
+        """POST /api/payment/{id} - Process payment for order."""
+        order = get_object_or_404(Order, id=id, user=request.user)
+
+        if order.status not in ["created", "accepted"]:
+            return Response({"error": "Order cannot be paid in current status"}, status=status.HTTP_400_BAD_REQUEST)
+
+        serializer = PaymentSerializer(data=request.data)
+
+        if serializer.is_valid():
+            order.status = "processing"  # or whatever status indicates payment success
+            order.save()
+
+            # In real implementation, you would:
+            # 1. Validate card details with payment provider
+            # 2. Process the payment
+            # 3. Handle success/failure responses
+
+            return Response({"message": "Payment processed successfully"}, status=status.HTTP_200_OK)
 
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)

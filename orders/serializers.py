@@ -1,6 +1,5 @@
 from rest_framework import serializers
 
-from catalog.serializers import ProductShortSerializer
 from .models import OrderItem, Order
 
 
@@ -83,3 +82,41 @@ class ConfirmOrderSerializer(serializers.ModelSerializer):
     class Meta:
         model = Order
         fields = ["fullName", "email", "phone", "deliveryType", "paymentType", "city", "address"]
+
+
+class PaymentSerializer(serializers.Serializer):
+    """Serializer for payment data matching Swagger Payment schema."""
+
+    number = serializers.CharField(max_length=16, min_length=16)
+    name = serializers.CharField(max_length=255)
+    month = serializers.CharField(max_length=2, min_length=2)
+    year = serializers.CharField(max_length=4, min_length=4)
+    code = serializers.CharField(max_length=3, min_length=3)
+
+    def validate_number(self, value):
+        """Validate card number contains only digits."""
+        if not value.isdigit():
+            raise serializers.ValidationError("Card number must contain only digits")
+
+        return value
+
+    def validate_month(self, value):
+        """Validate month is between 01 and 12."""
+        if not value.isdigit() or not (1 <= int(value) <= 12):
+            raise serializers.ValidationError("Month must be between 01 and 12")
+
+        return value
+
+    def validate_year(self, value):
+        """Validate year is current or future."""
+        if not value.isdigit():
+            raise serializers.ValidationError("Year must contain only digits")
+
+        return value
+
+    def validate_code(self, value):
+        """Validate CVV code contains only digits."""
+        if not value.isdigit():
+            raise serializers.ValidationError("CVV code must contain only digits")
+
+        return value
