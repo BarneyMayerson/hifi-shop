@@ -7,11 +7,11 @@ from .models import OrderItem, Order
 class OrderItemSerializer(serializers.ModelSerializer):
     """Serializer for order items."""
 
-    product = ProductShortSerializer(read_only=True)
+    title = serializers.CharField(source="product_title", read_only=True)
 
     class Meta:
         model = OrderItem
-        fields = ["product", "quantity", "price"]
+        fields = ["title", "quantity", "price"]
 
 
 class OrderSerializer(serializers.ModelSerializer):

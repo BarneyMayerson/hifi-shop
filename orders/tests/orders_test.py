@@ -214,3 +214,17 @@ class TestOrders:
         response = authenticated_client.get("/api/orders/999")
 
         assert response.status_code == HTTPStatus.NOT_FOUND
+
+    def test_order_item_contains_product_title(self, authenticated_client, create_order):
+        """Order items contain denormalized product title."""
+        order = create_order
+        response = authenticated_client.get(f"/api/orders/{order.id}")
+
+        assert response.status_code == HTTPStatus.OK
+
+        data = response.json()
+        products = data["products"]
+
+        assert len(products) == 2
+        assert products[0]["title"] == "Laptop"
+        assert products[1]["title"] == "Mouse"

@@ -54,6 +54,7 @@ class OrdersView(APIView):
                 order_item = OrderItem.objects.create(
                     order=order,
                     product=basket_item.product,
+                    product_title=basket_item.product.title,
                     quantity=basket_item.quantity,
                     price=basket_item.product.price,
                 )

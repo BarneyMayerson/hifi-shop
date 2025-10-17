@@ -57,6 +57,7 @@ class OrderItem(models.Model):
 
     order = models.ForeignKey(to=Order, on_delete=models.CASCADE, related_name="items")
     product = models.ForeignKey(Product, on_delete=models.PROTECT)
+    product_title = models.CharField(max_length=200, blank=True)
     quantity = models.PositiveIntegerField()
     price = models.DecimalField(max_digits=10, decimal_places=2)
 
@@ -73,7 +74,11 @@ class OrderItem(models.Model):
         return self.price * self.quantity
 
     def save(self, *args, **kwargs):
-        """Set price from product if not set."""
+        """Set price and title from product if not set."""
+        if not self.product_title and self.product:
+            self.product_title = self.product.title
+
         if not self.price:
             self.price = self.product.price
+
         super().save(*args, **kwargs)
