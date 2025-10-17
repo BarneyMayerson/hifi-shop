@@ -72,6 +72,25 @@ class ProfileView(APIView):
 
         profile.phone = phone
 
+        if "avatar" in request.FILES:
+            avatar_file = request.FILES["avatar"]
+            allowed_types = ["image/jpeg", "image/jpg", "image/png", "image/gif"]
+            if avatar_file.content_type not in allowed_types:
+                return Response(
+                    {"error": "Only image files are allowed"},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            MAX_SIZE = 2 * 1024 * 1024
+
+            if avatar_file.size > MAX_SIZE:
+                return Response(
+                    {"error": "File too large. Maximum size is 2 MB"},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            profile.avatar = avatar_file
+
         try:
             user.save()
             profile.save()
