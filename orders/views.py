@@ -6,7 +6,13 @@ from rest_framework.views import APIView
 
 from basket.models import Basket
 from .models import Order, OrderItem
-from .serializers import OrderSerializer, CreateOrderSerializer, ConfirmOrderSerializer, PaymentSerializer
+from .serializers import (
+    OrderSerializer,
+    CreateOrderSerializer,
+    ConfirmOrderSerializer,
+    PaymentSerializer,
+    BasketToOrderAdapter,
+)
 
 
 class OrdersView(APIView):
@@ -33,7 +39,8 @@ class OrdersView(APIView):
         if not basket.items.exists():
             return Response({"error": "Basket is empty"}, status=status.HTTP_400_BAD_REQUEST)
 
-        serializer = CreateOrderSerializer(data=request.data)
+        request_data = BasketToOrderAdapter.extract_order_data(request.data, request.user)
+        serializer = CreateOrderSerializer(data=request_data)
 
         if serializer.is_valid():
             order = Order.objects.create(
@@ -77,7 +84,9 @@ class OrderDetailView(APIView):
 
     def get(self, request: Request, id) -> Response:
         """GET /api/orders/{id} - Get order details."""
-        order = get_object_or_404(Order, id=id, user=request.user)
+        order = get_object_or_404(
+            Order.objects.prefetch_related("items__product__images", "items__product__tags"), id=id, user=request.user
+        )
         serializer = OrderSerializer(order)
 
         return Response(serializer.data, status=status.HTTP_200_OK)
@@ -98,7 +107,7 @@ class OrderDetailView(APIView):
             order.status = "accepted"
             order.save()
 
-            return Response(status=status.HTTP_200_OK)
+            return Response({"orderId": order.id}, status=status.HTTP_200_OK)
 
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 

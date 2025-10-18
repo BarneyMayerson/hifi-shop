@@ -112,14 +112,14 @@ class TestOrders:
     def test_get_order_detail_returns_200(self, authenticated_client, create_order) -> None:
         """Existing order returns 200 with order details."""
         order = create_order
-        response = authenticated_client.get(f"/api/orders/{order.id}")
+        response = authenticated_client.get(f"/api/order/{order.id}")
 
         assert response.status_code == HTTPStatus.OK
 
     def test_get_order_detail_structure(self, authenticated_client, create_order) -> None:
         """Order detail matches Order schema."""
         order = create_order
-        response = authenticated_client.get(f"/api/orders/{order.id}")
+        response = authenticated_client.get(f"/api/order/{order.id}")
 
         assert response.status_code == HTTPStatus.OK
 
@@ -184,7 +184,7 @@ class TestOrders:
         assert isinstance(data["orderId"], int)
 
     def test_confirm_order_returns_200(self, authenticated_client, create_order) -> None:
-        """Existing order when POST /api/orders/{id} with order data returns 200."""
+        """Existing order when POST /api/order/{id} with order data returns 200."""
         order = create_order
         confirm_data = {
             "fullName": "John Doe",
@@ -196,7 +196,7 @@ class TestOrders:
             "address": "123 Main St",
         }
         response = authenticated_client.post(
-            f"/api/orders/{order.id}",
+            f"/api/order/{order.id}",
             data=confirm_data,
             content_type="application/json",
         )
@@ -211,14 +211,14 @@ class TestOrders:
 
     def test_get_nonexistent_order_returns_404(self, authenticated_client) -> None:
         """Nonexistent order returns 404."""
-        response = authenticated_client.get("/api/orders/999")
+        response = authenticated_client.get("/api/order/999")
 
         assert response.status_code == HTTPStatus.NOT_FOUND
 
     def test_order_item_contains_product_title(self, authenticated_client, create_order):
         """Order items contain denormalized product title."""
         order = create_order
-        response = authenticated_client.get(f"/api/orders/{order.id}")
+        response = authenticated_client.get(f"/api/order/{order.id}")
 
         assert response.status_code == HTTPStatus.OK
 
