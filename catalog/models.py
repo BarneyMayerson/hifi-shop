@@ -1,3 +1,4 @@
+from django.core.validators import MinValueValidator, MaxValueValidator
 from django.db import models
 
 
@@ -77,7 +78,7 @@ class Product(models.Model):
     free_delivery = models.BooleanField(verbose_name="Free delivery", default=False)
     date = models.DateTimeField(verbose_name="Date added", auto_now_add=True)
     rating = models.FloatField(verbose_name="Rating", default=0.0)
-    reviews_count = models.PositiveIntegerField(verbose_name="Число отзывов", default=0)
+    reviews_count = models.PositiveIntegerField(verbose_name="Reviews count", default=0)
     tags = models.ManyToManyField(to=Tag, blank=True, related_name="products")
 
     class Meta:
@@ -147,3 +148,34 @@ class Sale(models.Model):
         today = timezone.now().date()
 
         return self.date_from <= today <= self.date_to
+
+
+class Review(models.Model):
+    """Model representing product reviews"""
+
+    product = models.ForeignKey("Product", on_delete=models.CASCADE, related_name="reviews")
+    author = models.CharField(verbose_name="Author name", max_length=100)
+    email = models.EmailField(verbose_name="Author email")
+    text = models.TextField(verbose_name="Review text")
+    rate = models.PositiveIntegerField(verbose_name="Rating", validators=[MinValueValidator(1), MaxValueValidator(5)])
+    date = models.DateTimeField(verbose_name="Review date", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Review"
+        verbose_name_plural = "Reviews"
+        ordering = ["-date"]
+
+    def __str__(self):
+        return f"Review by {self.author} for {self.product.title}"
+
+    def update_product_rating(self):
+        """Update product's average rating and reviews count"""
+        product = self.product
+        reviews = product.reviews.all()
+
+        if reviews:
+            total_rating = sum(review.rate for review in reviews)
+            average_rating = total_rating / len(reviews)
+            product.rating = round(average_rating, 1)
+            product.reviews_count = len(reviews)
+            product.save(update_fields=["rating", "reviews_count"])

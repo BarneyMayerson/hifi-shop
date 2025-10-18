@@ -16,6 +16,9 @@ pillow = "^11.3.0"
 [tool.poetry.group.dev.dependencies]
 pytest-django = "^4.11.1"
 
+[tool.black]
+line-length = 120
+
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "megano_backend.settings"
 python_files = ["test_*.py", "*_test.py"]
@@ -32,6 +35,12 @@ markers = [
     "product_limited: tests for limited products api route",
     "banners: tests for banners api route",
     "sales: tests for sales api route",
+    "product: tests for product api routes",
+    "product_review: tests for product review api routes",
+    "basket: tests for basket api routes",
+    "orders: tests for orders api routes",
+    "payment: tests for payment api route",
+    "tags: tests for tags api route",
 ]
 
 

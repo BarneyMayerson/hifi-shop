@@ -43,6 +43,8 @@ INSTALLED_APPS = [
     "auth_app",
     "user_profile",
     "catalog",
+    "basket",
+    "orders",
 ]
 
 MIDDLEWARE = [
@@ -134,3 +136,12 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 LIMITED_PRODUCTS_THRESHOLD = 5
 BANNERS_LIMIT = 4
+
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "rest_framework.authentication.SessionAuthentication",
+    ],
+    "DEFAULT_PERMISSION_CLASSES": [
+        "rest_framework.permissions.IsAuthenticated",
+    ],
+}

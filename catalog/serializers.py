@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import Category, ProductImage, Product, Tag, Sale
+from .models import Category, ProductImage, Product, Tag, Sale, Review
 
 
 class CategorySerializer(serializers.ModelSerializer):
@@ -23,9 +23,7 @@ class CategorySerializer(serializers.ModelSerializer):
         image_data = {"src": None, "alt": obj.get_image_alt() if obj.image else "Image"}
 
         if obj.image and hasattr(obj.image, "url"):
-            image_data["src"] = (
-                request.build_absolute_uri(obj.image.url) if request else obj.image.url
-            )
+            image_data["src"] = request.build_absolute_uri(obj.image.url) if request else obj.image.url
 
         return image_data
 
@@ -52,9 +50,7 @@ class ProductImageSerializer(serializers.ModelSerializer):
     def get_src(self, obj):
         request = self.context.get("request")
         if obj.image:
-            return (
-                request.build_absolute_uri(obj.image.url) if request else obj.image.url
-            )
+            return request.build_absolute_uri(obj.image.url) if request else obj.image.url
 
         return None
 
@@ -115,9 +111,7 @@ class SaleItemSerializer(serializers.ModelSerializer):
     images = serializers.SerializerMethodField()
     dateFrom = serializers.SerializerMethodField()
     dateTo = serializers.SerializerMethodField()
-    salePrice = serializers.DecimalField(
-        source="sale_price", max_digits=10, decimal_places=2
-    )
+    salePrice = serializers.DecimalField(source="sale_price", max_digits=10, decimal_places=2)
 
     class Meta:
         model = Sale
@@ -135,3 +129,68 @@ class SaleItemSerializer(serializers.ModelSerializer):
     def get_dateTo(self, obj):
         """Format date as MM-DD"""
         return obj.date_to.strftime("%m-%d")
+
+
+class ReviewSerializer(serializers.ModelSerializer):
+    """Serializer for Review model matching Swagger schema."""
+
+    class Meta:
+        model = Review
+        fields = ["author", "email", "text", "rate", "date"]
+        read_only_fields = ["date"]
+
+    def validate_rate(self, value):
+        """Ensure rate is between 1 and 5"""
+        if value < 1 or value > 5:
+            raise serializers.ValidationError("Rating must be between 1 and 5")
+
+        return value
+
+    def validate_email(self, value):
+        """Basic email validation"""
+        if not value or "@" not in value:
+            raise serializers.ValidationError("Enter a valid email address")
+
+        return value
+
+
+class ProductFullSerializer(serializers.ModelSerializer):
+    """Serializer for full product details matching ProductFull schema."""
+
+    images = ProductImageSerializer(many=True, read_only=True, source="images.all")
+    tags = serializers.SerializerMethodField()
+    reviews = ReviewSerializer(many=True, read_only=True, source="reviews.all")
+    specifications = serializers.SerializerMethodField()  # empty for now
+    freeDelivery = serializers.BooleanField(source="free_delivery")
+    fullDescription = serializers.CharField(source="full_description")
+
+    class Meta:
+        model = Product
+        fields = [
+            "id",
+            "category",
+            "price",
+            "count",
+            "date",
+            "title",
+            "description",
+            "fullDescription",
+            "freeDelivery",
+            "images",
+            "tags",
+            "reviews",
+            "specifications",
+            "rating",
+        ]
+        ref_name = "ProductFull"
+
+    def get_tags(self, obj):
+        """Return tag names as list of strings."""
+        return [tag.name for tag in obj.tags.all()]
+
+    def get_specifications(self, obj):
+        """Return empty list for now (will implement later)."""
+        return []
+
+    def get_date(self, obj):
+        return obj.date.strftime("%a %b %d %Y %H:%M:%S GMT%z (%Z)")
