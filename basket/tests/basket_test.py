@@ -117,6 +117,7 @@ class TestBasket:
             "tags",
             "reviews",
             "rating",
+            "totalPrice",
         }
 
         assert set(item.keys()) == expected_fields

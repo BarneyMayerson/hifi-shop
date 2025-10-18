@@ -5,9 +5,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from catalog.models import Product
-from catalog.serializers import ProductShortSerializer
 from .models import Basket, BasketItem
-from .serializers import AddToBasketSerializer
+from .serializers import AddToBasketSerializer, BasketProductSerializer
 
 
 class BasketView(APIView):
@@ -19,23 +18,21 @@ class BasketView(APIView):
 
         return basket
 
-    def get(self, request: Request):
-        """Get basket contents. Returns list of ProductShort according to swagger."""
+    def get_basket_response(self, basket, request):
+        """Get serialized basket items for response."""
+        basket_items = basket.items.select_related("product").prefetch_related("product__images", "product__tags").all()
+
+        return BasketProductSerializer(basket_items, many=True, context={"request": request}).data
+
+    def get(self, request: Request) -> Response:
+        """Get basket contents."""
         basket = self.get_basket(request)
+        basket_data = self.get_basket_response(basket, request)
 
-        basket_items = []
-
-        for item in basket.items.all():
-            product_data = ProductShortSerializer(item.product, context={"request": request}).data
-            basket_items.append(product_data)
-
-        return Response(basket_items, status=status.HTTP_200_OK)
+        return Response(basket_data, status=status.HTTP_200_OK)
 
     def post(self, request: Request) -> Response:
-        """Add item to basket.
-        Expects: {"id": product_id, "count": quantity}
-        Returns: Basket (array of OrderProduct) according to swagger.
-        """
+        """Add item to basket."""
         basket = self.get_basket(request)
         serializer = AddToBasketSerializer(data=request.data)
 
@@ -55,21 +52,14 @@ class BasketView(APIView):
                 basket_item.quantity += quantity
                 basket_item.save()
 
-            basket_items = []
+            basket_data = self.get_basket_response(basket, request)
 
-            for item in basket.items.all():
-                product_data = ProductShortSerializer(item.product, context={"request": request}).data
-                basket_items.append(product_data)
-
-            return Response(basket_items, status=status.HTTP_200_OK)
+            return Response(basket_data, status=status.HTTP_200_OK)
 
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
     def delete(self, request: Request) -> Response:
-        """Remove item from basket.
-        Expects: {"id": product_id, "count": quantity}
-        Returns: Basket (array of OrderProduct) according to swagger.
-        """
+        """Remove item from basket."""
         basket = self.get_basket(request)
         serializer = AddToBasketSerializer(data=request.data)
 
@@ -86,12 +76,8 @@ class BasketView(APIView):
                     basket_item.quantity -= quantity_to_remove
                     basket_item.save()
 
-                basket_items = []
-                for item in basket.items.all():
-                    product_data = ProductShortSerializer(item.product, context={"request": request}).data
-                    basket_items.append(product_data)
-
-                return Response(basket_items, status=status.HTTP_200_OK)
+                basket_data = self.get_basket_response(basket, request)
+                return Response(basket_data, status=status.HTTP_200_OK)
 
             except BasketItem.DoesNotExist:
                 return Response({"error": "Product not found in basket"}, status=status.HTTP_400_BAD_REQUEST)

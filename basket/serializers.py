@@ -15,6 +15,38 @@ class BasketItemSerializer(serializers.ModelSerializer):
         fields = ["product", "quantity"]
 
 
+class BasketProductSerializer(serializers.Serializer):
+    """Serializer for products in basket (OrderProduct in swagger)."""
+
+    id = serializers.IntegerField(source="product.id")
+    category = serializers.IntegerField(source="product.category_id")
+    price = serializers.DecimalField(max_digits=10, decimal_places=2, source="product.price")
+    count = serializers.IntegerField(source="quantity")
+    date = serializers.DateTimeField(source="product.date")
+    title = serializers.CharField(source="product.title")
+    description = serializers.CharField(source="product.description")
+    freeDelivery = serializers.BooleanField(source="product.free_delivery")
+    images = serializers.SerializerMethodField()
+    tags = serializers.SerializerMethodField()
+    reviews = serializers.IntegerField(source="product.reviews_count")
+    rating = serializers.FloatField(source="product.rating")
+    totalPrice = serializers.SerializerMethodField()
+
+    def get_images(self, obj):
+        from catalog.serializers import ProductImageSerializer
+
+        return ProductImageSerializer(obj.product.images.all(), many=True).data
+
+    def get_tags(self, obj):
+        from catalog.serializers import TagSerializer
+
+        return TagSerializer(obj.product.tags.all(), many=True).data
+
+    def get_totalPrice(self, obj):
+        """Total price for this basket item."""
+        return obj.product.price * obj.quantity
+
+
 class BasketSerializer(serializers.ModelSerializer):
     """Serializer for basket."""
 
