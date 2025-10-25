@@ -158,11 +158,12 @@ class ProductFullSerializer(serializers.ModelSerializer):
     """Serializer for full product details matching ProductFull schema."""
 
     images = ProductImageSerializer(many=True, read_only=True, source="images.all")
-    tags = serializers.SerializerMethodField()
+    tags = TagSerializer(many=True, read_only=True)
     reviews = ReviewSerializer(many=True, read_only=True, source="reviews.all")
     specifications = serializers.SerializerMethodField()  # empty for now
     freeDelivery = serializers.BooleanField(source="free_delivery")
     fullDescription = serializers.CharField(source="full_description")
+    price = serializers.SerializerMethodField()
 
     class Meta:
         model = Product
@@ -184,13 +185,18 @@ class ProductFullSerializer(serializers.ModelSerializer):
         ]
         ref_name = "ProductFull"
 
-    def get_tags(self, obj):
-        """Return tag names as list of strings."""
-        return [tag.name for tag in obj.tags.all()]
-
     def get_specifications(self, obj):
         """Return empty list for now (will implement later)."""
         return []
 
     def get_date(self, obj):
         return obj.date.strftime("%a %b %d %Y %H:%M:%S GMT%z (%Z)")
+
+    def get_price(self, obj):
+        """Return sale price if active. Overwise return origin price."""
+        from .models import Sale
+
+        active_sale = Sale.get_active_sale_for_product(obj.id)
+        if active_sale:
+            return active_sale.sale_price
+        return obj.price

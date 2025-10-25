@@ -24,7 +24,7 @@ class CategoriesView(APIView):
     permission_classes = [AllowAny]
 
     def get(self, request: Request) -> Response:
-        categories = Category.objects.all()
+        categories = Category.objects.filter(parent__isnull=True)
         serializer = CategorySerializer(
             categories,
             many=True,
@@ -110,17 +110,17 @@ class CatalogListView(ListAPIView):
 
 
 class PopularProductsView(ListAPIView):
-    """Return list of limited products (low stock items)."""
+    """Return list of popular products. Popularity is determined by rating and reviews count."""
 
     serializer_class = ProductShortSerializer
     permission_classes = [AllowAny]
 
     def get_queryset(self):
-        return Product.objects.all().order_by("-rating", "-reviews_count")
+        return Product.objects.all().order_by("-rating", "-reviews_count")[:8]
 
 
 class LimitedProductsView(ListAPIView):
-    """Return list of popular products. Popularity is determined by rating and reviews count."""
+    """Return list of limited edition products (low stock items)."""
 
     serializer_class = ProductShortSerializer
     permission_classes = [AllowAny]
@@ -129,7 +129,9 @@ class LimitedProductsView(ListAPIView):
         queryset = Product.objects.filter(
             count__gt=0,
             count__lte=settings.LIMITED_PRODUCTS_THRESHOLD,
-        ).order_by("count")
+        ).order_by(
+            "count"
+        )[:16]
 
         return queryset
 
@@ -156,9 +158,9 @@ class BannersView(ListAPIView):
             .annotate(has_image=Exists(has_images))
             .filter(has_image=True)
             .order_by("-rating", "-reviews_count")
-        )
+        )[: settings.BANNERS_LIMIT]
 
-        return queryset[: settings.BANNERS_LIMIT]
+        return queryset
 
 
 class SalesView(ListAPIView):

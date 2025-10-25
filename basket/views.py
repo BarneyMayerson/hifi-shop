@@ -1,5 +1,6 @@
 from django.shortcuts import get_object_or_404
 from rest_framework import status
+from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -12,14 +13,27 @@ from .serializers import AddToBasketSerializer, BasketProductSerializer
 class BasketView(APIView):
     """Handle basket operations: GET, POST, DELETE."""
 
+    permission_classes = [AllowAny]
+
     def get_basket(self, request: Request) -> Basket:
-        """Get or create basket for authenticated user"""
-        basket, created = Basket.objects.get_or_create(user=request.user)
+        """Get or create basket for authenticated user or anonymous."""
+
+        if request.user.is_authenticated:
+            basket, created = Basket.objects.get_or_create(user=request.user)
+        else:
+            if not request.session.session_key:
+                request.session.create()
+            session_key = request.session.session_key
+
+            basket, created = Basket.objects.get_or_create(session_key=session_key, user=None)
 
         return basket
 
     def get_basket_response(self, basket, request):
         """Get serialized basket items for response."""
+        if not basket:
+            return []
+
         basket_items = basket.items.select_related("product").prefetch_related("product__images", "product__tags").all()
 
         return BasketProductSerializer(basket_items, many=True, context={"request": request}).data

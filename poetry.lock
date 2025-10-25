@@ -36,7 +36,7 @@ optional = false
 python-versions = "*"
 groups = ["main"]
 files = [
-    {file = "diploma-frontend-0.6.tar.gz", hash = "sha256:1f8a6f243df1a15221f3c64f5e2e9c3efdf178649a7527732ff5eb2a3d0af441"},
+    {file = "diploma-frontend-0.6.tar.gz", hash = "sha256:6ab1c2cfd405acd4136de7a0dc8396589f975d6f3dbc895f53ea66f6b80b76f9"},
 ]
 
 [package.source]

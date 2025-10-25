@@ -20,7 +20,7 @@ class BasketProductSerializer(serializers.Serializer):
 
     id = serializers.IntegerField(source="product.id")
     category = serializers.IntegerField(source="product.category_id")
-    price = serializers.DecimalField(max_digits=10, decimal_places=2, source="product.price")
+    price = serializers.SerializerMethodField()
     count = serializers.IntegerField(source="quantity")
     date = serializers.DateTimeField(source="product.date")
     title = serializers.CharField(source="product.title")
@@ -31,6 +31,17 @@ class BasketProductSerializer(serializers.Serializer):
     reviews = serializers.IntegerField(source="product.reviews_count")
     rating = serializers.FloatField(source="product.rating")
     totalPrice = serializers.SerializerMethodField()
+
+    def get_price(self, obj):
+        """Return sale price is the sale as active."""
+        from catalog.models import Sale
+
+        active_sale = Sale.get_active_sale_for_product(obj.product.id)
+
+        if active_sale:
+            return active_sale.sale_price
+
+        return obj.product.price
 
     def get_images(self, obj):
         from catalog.serializers import ProductImageSerializer
@@ -43,8 +54,13 @@ class BasketProductSerializer(serializers.Serializer):
         return TagSerializer(obj.product.tags.all(), many=True).data
 
     def get_totalPrice(self, obj):
-        """Total price for this basket item."""
-        return obj.product.price * obj.quantity
+        """Total price for this basket item with the sale if available."""
+        from catalog.models import Sale
+
+        active_sale = Sale.get_active_sale_for_product(obj.product.id)
+        actual_price = active_sale.sale_price if active_sale else obj.product.price
+
+        return actual_price * obj.quantity
 
 
 class BasketSerializer(serializers.ModelSerializer):

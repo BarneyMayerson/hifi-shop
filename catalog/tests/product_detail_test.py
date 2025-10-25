@@ -1,7 +1,9 @@
+from datetime import timedelta
 from http import HTTPStatus
 
 import pytest
 from django.test import Client
+from django.utils import timezone
 
 from catalog.models import Product
 
@@ -48,6 +50,64 @@ class TestProductDetail:
             product=product,
             image="products/laptop_2.jpg",
             alt="Side view of gaming laptop",
+        )
+
+        return product
+
+    @pytest.fixture
+    def create_product_with_sale(self) -> Product:
+        """Create a product with an active sale"""
+        from catalog.models import Category, Sale
+
+        cat = Category.objects.create(title="Electronics")
+
+        product = Product.objects.create(
+            title="Smartphone",
+            description="Latest smartphone",
+            full_description="Full smartphone description",
+            price=1000.00,
+            count=5,
+            category=cat,
+            free_delivery=False,
+            rating=4.5,
+            reviews_count=15,
+        )
+
+        today = timezone.now().date()
+        Sale.objects.create(
+            product=product,
+            sale_price=799.00,
+            date_from=today - timedelta(days=1),
+            date_to=today + timedelta(days=7),
+        )
+
+        return product
+
+    @pytest.fixture
+    def create_product_with_expired_sale(self) -> Product:
+        """Create a product with an expired sale"""
+        from catalog.models import Category, Sale
+
+        cat = Category.objects.create(title="Electronics")
+
+        product = Product.objects.create(
+            title="Tablet",
+            description="Old tablet",
+            full_description="Tablet description",
+            price=500.00,
+            count=3,
+            category=cat,
+            free_delivery=True,
+            rating=4.0,
+            reviews_count=8,
+        )
+
+        today = timezone.now().date()
+        Sale.objects.create(
+            product=product,
+            sale_price=299.00,
+            date_from=today - timedelta(days=10),
+            date_to=today - timedelta(days=1),
         )
 
         return product
@@ -131,8 +191,16 @@ class TestProductDetail:
 
         assert isinstance(data["tags"], list)
         assert len(data["tags"]) == 2
-        assert "Gaming" in data["tags"]
-        assert "Budget" in data["tags"]
+
+        tag_names = [tag["name"] for tag in data["tags"]]
+
+        assert "Gaming" in tag_names
+        assert "Budget" in tag_names
+
+        for tag in data["tags"]:
+            assert set(tag.keys()) == {"id", "name"}
+            assert isinstance(tag["id"], int)
+            assert isinstance(tag["name"], str)
 
     def test_get_nonexistent_product_returns_404(self, client: Client):
         """Nonexistent product ID returns 404."""
@@ -178,3 +246,38 @@ class TestProductDetail:
         data = response.json()
 
         assert data["specifications"] == []
+
+    def test_get_product_with_active_sale_shows_sale_price(self, client: Client, create_product_with_sale):
+        """Product with active sale should show sale price instead of regular price."""
+        product = create_product_with_sale
+        response = client.get(f"/api/product/{product.id}")
+
+        assert response.status_code == HTTPStatus.OK
+
+        data = response.json()
+
+        assert float(data["price"]) == 799.00  # sale price
+        assert float(data["price"]) != 1000.00  # not regular price
+
+    def test_get_product_with_expired_sale_shows_regular_price(self, client: Client, create_product_with_expired_sale):
+        """Product with expired sale should show regular price."""
+        product = create_product_with_expired_sale
+        response = client.get(f"/api/product/{product.id}")
+
+        assert response.status_code == HTTPStatus.OK
+
+        data = response.json()
+
+        assert float(data["price"]) == 500.00  # regular price
+        assert float(data["price"]) != 299.00  # not expired sale price
+
+    def test_get_product_without_sale_shows_regular_price(self, client: Client, create_product_with_details):
+        """Product without any sale should show regular price."""
+        product = create_product_with_details
+        response = client.get(f"/api/product/{product.id}")
+
+        assert response.status_code == HTTPStatus.OK
+
+        data = response.json()
+
+        assert float(data["price"]) == 1500.00  # regular price
