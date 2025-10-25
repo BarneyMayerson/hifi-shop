@@ -7,7 +7,14 @@ from catalog.models import Product
 class Basket(models.Model):
     """Model representing user's shopping basket."""
 
-    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="basket")
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="basket",
+        null=True,
+        blank=True,
+    )
+    session_key = models.CharField(max_length=60, null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -16,7 +23,10 @@ class Basket(models.Model):
         verbose_name_plural = "Baskets"
 
     def __str__(self):
-        return f"Basket of {self.user.username}"
+        if self.user:
+            return f"Basket of {self.user.username}"
+
+        return f"Anonymous basket ({self.session_key})"
 
     @property
     def total_items(self):
@@ -25,7 +35,7 @@ class Basket(models.Model):
 
     @property
     def total_price(self):
-        """Total price of all items in basket"""
+        """Total price of all items in basket with the sale if available."""
         return sum(item.total_price for item in self.items.all())
 
 
@@ -47,5 +57,18 @@ class BasketItem(models.Model):
 
     @property
     def total_price(self):
-        """Total price for this item (price * quantity)."""
-        return self.product.price * self.quantity
+        """Total price for this item (price * quantity) with the sale if available."""
+        from catalog.models import Sale
+
+        active_sale = Sale.get_active_sale_for_product(self.product.id)
+        actual_price = active_sale.sale_price if active_sale else self.product.price
+
+        return actual_price * self.quantity
+
+    @property
+    def actual_price(self):
+        """Get actual price (with sale if available)"""
+        from catalog.models import Sale
+
+        active_sale = Sale.get_active_sale_for_product(self.product.id)
+        return active_sale.sale_price if active_sale else self.product.price

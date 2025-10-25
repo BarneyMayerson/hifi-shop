@@ -47,7 +47,7 @@ class TestProductReviews:
         """POST /api/product/{id}/review returns 200 with list of all product reviews."""
         product = create_product_for_reviews
         response = client.post(
-            f"/api/product/{product.id}/review",
+            f"/api/product/{product.id}/reviews",
             data=valid_review_data,
             content_type="application/json",
         )
@@ -58,7 +58,7 @@ class TestProductReviews:
         """Response contains all reviews for the product."""
         product = create_product_for_reviews
         response = client.post(
-            f"/api/product/{product.id}/review",
+            f"/api/product/{product.id}/reviews",
             data=valid_review_data,
             content_type="application/json",
         )
@@ -86,7 +86,7 @@ class TestProductReviews:
         assert product.reviews_count == 0
 
         response = client.post(
-            f"/api/product/{product.id}/review",
+            f"/api/product/{product.id}/reviews",
             data=valid_review_data,
             content_type="application/json",
         )
@@ -103,12 +103,12 @@ class TestProductReviews:
         product = create_product_for_reviews
 
         client.post(
-            f"/api/product/{product.id}/review",
+            f"/api/product/{product.id}/reviews",
             data={"author": "User 1", "email": "user1@example.com", "text": "Excellent!", "rate": 5},
             content_type="application/json",
         )
         client.post(
-            f"/api/product/{product.id}/review",
+            f"/api/product/{product.id}/reviews",
             data={"author": "User 2", "email": "user2@example.com", "text": "Good but could be better", "rate": 3},
             content_type="application/json",
         )
@@ -119,7 +119,7 @@ class TestProductReviews:
 
     def test_create_review_nonexistent_product_returns_404(self, client: Client, valid_review_data):
         """Review for nonexistent product returns 404."""
-        response = client.post("/api/product/999/review", data=valid_review_data, content_type="application/json")
+        response = client.post("/api/product/999/reviews", data=valid_review_data, content_type="application/json")
 
         assert response.status_code == HTTPStatus.NOT_FOUND
 
@@ -127,7 +127,7 @@ class TestProductReviews:
         """Rate below 1 returns validation error."""
         product = create_product_for_reviews
         response = client.post(
-            f"/api/product/{product.id}/review",
+            f"/api/product/{product.id}/reviews",
             data={
                 "author": "Test User",
                 "email": "test@example.com",
@@ -143,7 +143,7 @@ class TestProductReviews:
         """Rate above 5 returns validation error."""
         product = create_product_for_reviews
         response = client.post(
-            f"/api/product/{product.id}/review",
+            f"/api/product/{product.id}/reviews",
             data={
                 "author": "Test User",
                 "email": "test@example.com",
@@ -159,7 +159,7 @@ class TestProductReviews:
         """Invalid email returns validation error."""
         product = create_product_for_reviews
         response = client.post(
-            f"/api/product/{product.id}/review",
+            f"/api/product/{product.id}/reviews",
             data={"author": "Test User", "email": "invalid-email", "text": "Review text", "rate": 5},  # Invalid email
             content_type="application/json",
         )
@@ -172,7 +172,7 @@ class TestProductReviews:
 
         # Missing author
         response = client.post(
-            f"/api/product/{product.id}/review",
+            f"/api/product/{product.id}/reviews",
             data={"email": "test@example.com", "text": "Review text", "rate": 5},
             content_type="application/json",
         )
@@ -185,7 +185,7 @@ class TestProductReviews:
 
         before_request = timezone.now()
         response = client.post(
-            f"/api/product/{product.id}/review",
+            f"/api/product/{product.id}/reviews",
             data=valid_review_data,
             content_type="application/json",
         )
@@ -204,7 +204,7 @@ class TestProductReviews:
         """Review response matches Review schema from Swagger."""
         product = create_product_for_reviews
         response = client.post(
-            f"/api/product/{product.id}/review",
+            f"/api/product/{product.id}/reviews",
             data=valid_review_data,
             content_type="application/json",
         )
@@ -222,7 +222,7 @@ class TestProductReviews:
     ):
         """Product detail endpoint includes created reviews."""
         product = create_product_for_reviews
-        client.post(f"/api/product/{product.id}/review", data=valid_review_data, content_type="application/json")
+        client.post(f"/api/product/{product.id}/reviews", data=valid_review_data, content_type="application/json")
         response = client.get(f"/api/product/{product.id}")
 
         assert response.status_code == HTTPStatus.OK

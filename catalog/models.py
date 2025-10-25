@@ -1,5 +1,6 @@
 from django.core.validators import MinValueValidator, MaxValueValidator
 from django.db import models
+from django.utils import timezone
 
 
 class Category(models.Model):
@@ -53,8 +54,8 @@ class Tag(models.Model):
     priority = models.PositiveIntegerField(verbose_name="Priority", default=0)
 
     class Meta:
-        verbose_name = "Тег"
-        verbose_name_plural = "Теги"
+        verbose_name = "Tag"
+        verbose_name_plural = "Tags"
         ordering = ["-priority", "name"]
 
     def __str__(self):
@@ -148,6 +149,13 @@ class Sale(models.Model):
         today = timezone.now().date()
 
         return self.date_from <= today <= self.date_to
+
+    @classmethod
+    def get_active_sale_for_product(cls, product_id):
+        """Get active sale for a product"""
+        today = timezone.now().date()
+
+        return cls.objects.filter(product_id=product_id, date_from__lte=today, date_to__gte=today).first()
 
 
 class Review(models.Model):

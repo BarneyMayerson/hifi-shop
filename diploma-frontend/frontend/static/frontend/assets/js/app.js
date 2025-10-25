@@ -146,7 +146,7 @@ createApp({
 			filters: {
 				price: {
 					minValue: 1,
-					maxValue: 500000,
+					maxValue: 15000,
 					currentFromValue: 7,
 					currentToValue: 27,
 				},

@@ -11,6 +11,6 @@ urlpatterns = [
     path("banners", views.BannersView.as_view(), name="banners"),
     path("sales", views.SalesView.as_view(), name="sales"),
     path("product/<int:id>", views.ProductDetailView.as_view(), name="product-detail"),
-    path("product/<int:id>/review", views.ProductReviewView.as_view(), name="product-review"),
+    path("product/<int:id>/reviews", views.ProductReviewView.as_view(), name="product-review"),
     path("tags", views.TagsView.as_view(), name="tags"),
 ]
