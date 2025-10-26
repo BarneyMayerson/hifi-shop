@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import Category, ProductImage, Product, Tag, Sale, Review
+from .models import Category, ProductImage, Product, Tag, Sale, Review, Specification
 
 
 class CategorySerializer(serializers.ModelSerializer):
@@ -154,13 +154,21 @@ class ReviewSerializer(serializers.ModelSerializer):
         return value
 
 
+class SpecificationSerializer(serializers.ModelSerializer):
+    """Serializer for product specifications"""
+
+    class Meta:
+        model = Specification
+        fields = ["name", "value"]
+
+
 class ProductFullSerializer(serializers.ModelSerializer):
     """Serializer for full product details matching ProductFull schema."""
 
     images = ProductImageSerializer(many=True, read_only=True, source="images.all")
     tags = TagSerializer(many=True, read_only=True)
     reviews = ReviewSerializer(many=True, read_only=True, source="reviews.all")
-    specifications = serializers.SerializerMethodField()  # empty for now
+    specifications = SpecificationSerializer(many=True, read_only=True, source="specifications.all")
     freeDelivery = serializers.BooleanField(source="free_delivery")
     fullDescription = serializers.CharField(source="full_description")
     price = serializers.SerializerMethodField()
@@ -184,10 +192,6 @@ class ProductFullSerializer(serializers.ModelSerializer):
             "rating",
         ]
         ref_name = "ProductFull"
-
-    def get_specifications(self, obj):
-        """Return empty list for now (will implement later)."""
-        return []
 
     def get_date(self, obj):
         return obj.date.strftime("%a %b %d %Y %H:%M:%S GMT%z (%Z)")

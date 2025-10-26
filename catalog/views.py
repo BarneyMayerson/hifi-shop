@@ -191,7 +191,12 @@ class ProductDetailView(RetrieveAPIView):
     lookup_field = "id"
 
     def get_queryset(self):
-        return Product.objects.select_related("category").prefetch_related("images", "tags")
+        return Product.objects.select_related("category").prefetch_related(
+            "images",
+            "tags",
+            "specifications",
+            "reviews",
+        )
 
 
 class ProductReviewView(CreateAPIView):
