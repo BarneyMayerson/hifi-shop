@@ -91,6 +91,35 @@ class Product(models.Model):
         return self.title
 
 
+class Specification(models.Model):
+    """Model representing product specifications/characteristics"""
+
+    product = models.ForeignKey(
+        to=Product,
+        on_delete=models.CASCADE,
+        related_name="specifications",
+        verbose_name="Product",
+    )
+    name = models.CharField(
+        verbose_name="Specification name",
+        max_length=100,
+        help_text="e.g., Color, RAM, Storage, etc.",
+    )
+    value = models.CharField(
+        verbose_name="Specification value",
+        max_length=200,
+        help_text="e.g., Black, 16GB, 512GB SSD, etc.",
+    )
+
+    class Meta:
+        verbose_name = "Specification"
+        verbose_name_plural = "Specifications"
+        ordering = ["name"]
+
+    def __str__(self):
+        return f"{self.name}: {self.value} for {self.product.title}"
+
+
 class ProductImage(models.Model):
     """Model for multiple images of a product."""
 

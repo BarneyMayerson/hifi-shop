@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.utils.safestring import mark_safe
 
-from .models import Category, Tag, Product, ProductImage, Sale, Review
+from .models import Category, Tag, Product, ProductImage, Sale, Review, Specification
 
 
 @admin.register(Category)
@@ -54,6 +54,19 @@ class ReviewInline(admin.TabularInline):
     show_change_link = True
 
 
+class SpecificationInline(admin.TabularInline):
+    """
+    Inline for product specifications in Product admin.
+    Allows to manage specifications directly from the product page.
+    """
+
+    model = Specification
+    extra = 3
+    fields = ("name", "value")
+    can_delete = True
+    show_change_link = True
+
+
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
     list_display = (
@@ -65,13 +78,14 @@ class ProductAdmin(admin.ModelAdmin):
         "reviews_count",
         "free_delivery",
         "has_sale",
+        "has_specifications",
         "get_image_preview",
     )
     list_filter = ("category", "free_delivery", "tags")
     search_fields = ("title", "description", "category__title")
     readonly_fields = ("get_image_preview",)
     filter_horizontal = ("tags",)
-    inlines = [ProductImageInline, SaleInline, ReviewInline]
+    inlines = [ProductImageInline, SaleInline, ReviewInline, SpecificationInline]
     fieldsets = (
         ("Basic Info", {"fields": ("title", "category", "description", "full_description")}),
         ("Pricing & Stock", {"fields": ("price", "count")}),
@@ -85,9 +99,31 @@ class ProductAdmin(admin.ModelAdmin):
 
     has_sale.short_description = "On Sale"
 
+    @admin.display(boolean=True, description="Specs")
+    def has_specifications(self, obj):
+        return obj.specifications.exists()
+
+    has_specifications.short_description = "Has Specs"
+
     @admin.display(description="Preview")
     def get_image_preview(self, obj):
         first_image = obj.images.first()
         if first_image and first_image.image:
             return mark_safe(f'<img src="{first_image.image.url}" style="max-height: 100px;">')
         return "No image"
+
+
+@admin.register(Specification)
+class SpecificationAdmin(admin.ModelAdmin):
+    """
+    Separate admin for Specifications to allow bulk management if needed.
+    """
+
+    list_display = ("product", "name", "value")
+    list_filter = ("product__category",)
+    search_fields = ("product__title", "name", "value")
+    list_select_related = ("product",)
+    ordering = ("product__title", "name")
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).select_related("product")

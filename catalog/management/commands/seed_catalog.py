@@ -1,5 +1,5 @@
 from django.core.management.base import BaseCommand
-from catalog.models import Category, Tag, Product, Review, ProductImage
+from catalog.models import Category, Tag, Product, Review, ProductImage, Specification
 import random
 from decimal import Decimal
 
@@ -924,6 +924,89 @@ class Command(BaseCommand):
 
                 self.stdout.write(f"  - {product.title}")
 
+        self.stdout.write("Creating product specifications...")
+
+        specifications_data = {
+            "AV Receivers": [
+                {
+                    "product_title": "Denon AVR-X4700H 8K AV Receiver",
+                    "specs": [
+                        {"name": "Channels", "value": "9.2"},
+                        {"name": "Power Output", "value": "125W per channel"},
+                        {"name": "HDMI Inputs", "value": "8"},
+                        {"name": "HDMI Outputs", "value": "3"},
+                        {"name": "Wi-Fi", "value": "Yes"},
+                        {"name": "Bluetooth", "value": "Yes"},
+                        {"name": "Dolby Atmos", "value": "Yes"},
+                        {"name": "DTS:X", "value": "Yes"},
+                    ],
+                },
+                {
+                    "product_title": "Yamaha RX-A6A 9.2-Channel AV Receiver",
+                    "specs": [
+                        {"name": "Channels", "value": "9.2"},
+                        {"name": "Power Output", "value": "150W per channel"},
+                        {"name": "HDMI Inputs", "value": "7"},
+                        {"name": "HDMI Outputs", "value": "3"},
+                        {"name": "Wi-Fi", "value": "Yes"},
+                        {"name": "Bluetooth", "value": "Yes"},
+                        {"name": "MusicCast", "value": "Yes"},
+                    ],
+                },
+            ],
+            "Integrated Stereo Amplifiers": [
+                {
+                    "product_title": "Cambridge Audio CXA81 Integrated Amplifier",
+                    "specs": [
+                        {"name": "Power Output", "value": "80W per channel"},
+                        {"name": "Inputs", "value": "5 analog, 3 digital"},
+                        {"name": "DAC", "value": "32-bit/384kHz"},
+                        {"name": "Bluetooth", "value": "Optional"},
+                        {"name": "Weight", "value": "10.8 kg"},
+                    ],
+                }
+            ],
+            "Floorstanding Speakers": [
+                {
+                    "product_title": "KEF R7 Floorstanding Speaker",
+                    "specs": [
+                        {"name": "Type", "value": "3-way bass reflex"},
+                        {"name": "Driver", "value": "Uni-Q array with MAT"},
+                        {"name": "Frequency Response", "value": "35Hz - 50kHz"},
+                        {"name": "Sensitivity", "value": "88dB"},
+                        {"name": "Impedance", "value": "8Ω"},
+                        {"name": "Weight", "value": "31.2 kg each"},
+                    ],
+                }
+            ],
+            "Bookshelf Speakers": [
+                {
+                    "product_title": "KEF LS50 Meta Bookshelf Speakers",
+                    "specs": [
+                        {"name": "Type", "value": "2-way bass reflex"},
+                        {"name": "Driver", "value": "Uni-Q with MAT"},
+                        {"name": "Frequency Response", "value": "47Hz - 45kHz"},
+                        {"name": "Sensitivity", "value": "85dB"},
+                        {"name": "Impedance", "value": "8Ω"},
+                        {"name": "Weight", "value": "7.9 kg each"},
+                    ],
+                }
+            ],
+        }
+
+        total_specs = 0
+        for category_name, products_specs in specifications_data.items():
+            for product_spec in products_specs:
+                try:
+                    product = Product.objects.get(title=product_spec["product_title"])
+                    for spec in product_spec["specs"]:
+                        Specification.objects.create(product=product, name=spec["name"], value=spec["value"])
+                        total_specs += 1
+                except Product.DoesNotExist:
+                    self.stdout.write(self.style.WARNING(f"  Product not found: {product_spec['product_title']}"))
+
+        self.stdout.write(f"Created {total_specs} product specifications")
+
         self.stdout.write("Creating product images...")
 
         product_id_mapping = {}
@@ -1589,3 +1672,4 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS(f"Total categories: {Category.objects.count()}"))
         self.stdout.write(self.style.SUCCESS(f"Total tags: {Tag.objects.count()}"))
         self.stdout.write(self.style.SUCCESS(f"Total reviews: {Review.objects.count()}"))
+        self.stdout.write(self.style.SUCCESS(f"Total specifications: {Specification.objects.count()}"))

@@ -112,6 +112,31 @@ class TestProductDetail:
 
         return product
 
+    @pytest.fixture
+    def create_product_with_specifications(self) -> Product:
+        """Create a product with specifications for testing"""
+        from catalog.models import Category, Specification
+
+        cat = Category.objects.create(title="Electronics")
+
+        product = Product.objects.create(
+            title="Smartphone",
+            description="Latest smartphone",
+            full_description="Full smartphone description",
+            price=1000.00,
+            count=5,
+            category=cat,
+            free_delivery=False,
+            rating=4.5,
+            reviews_count=15,
+        )
+
+        Specification.objects.create(product=product, name="Color", value="Black")
+        Specification.objects.create(product=product, name="Storage", value="128GB")
+        Specification.objects.create(product=product, name="RAM", value="8GB")
+
+        return product
+
     def test_get_product_detail_returns_200(self, client: Client, create_product_with_details):
         """GET /api/product/{id} returns 200 with product details."""
         product = create_product_with_details
@@ -281,3 +306,30 @@ class TestProductDetail:
         data = response.json()
 
         assert float(data["price"]) == 1500.00  # regular price
+
+    def test_get_product_detail_specifications(self, client: Client, create_product_with_specifications):
+        """Product specifications are included and correctly formatted."""
+        product = create_product_with_specifications
+        response = client.get(f"/api/product/{product.id}")
+
+        assert response.status_code == HTTPStatus.OK
+
+        data = response.json()
+
+        assert isinstance(data["specifications"], list)
+        assert len(data["specifications"]) == 3
+
+        for spec in data["specifications"]:
+            assert set(spec.keys()) == {"name", "value"}
+            assert isinstance(spec["name"], str)
+            assert isinstance(spec["value"], str)
+
+        spec_names = [spec["name"] for spec in data["specifications"]]
+        spec_values = [spec["value"] for spec in data["specifications"]]
+
+        assert "Color" in spec_names
+        assert "Storage" in spec_names
+        assert "RAM" in spec_names
+        assert "Black" in spec_values
+        assert "128GB" in spec_values
+        assert "8GB" in spec_values
