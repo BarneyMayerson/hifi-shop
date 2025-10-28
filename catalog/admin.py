@@ -127,3 +127,30 @@ class SpecificationAdmin(admin.ModelAdmin):
 
     def get_queryset(self, request):
         return super().get_queryset(request).select_related("product")
+
+
+@admin.register(Review)
+class ReviewAdmin(admin.ModelAdmin):
+    """Separate admin for Reviews for centralized management."""
+
+    list_display = ("product", "author", "rate", "date", "short_text", "is_recent")
+    list_filter = ("rate", "date", "product__category")
+    search_fields = ("author", "text", "product__title")
+    list_select_related = ("product",)
+    readonly_fields = ("date",)
+    list_per_page = 50
+    ordering = ("-date",)
+
+    @admin.display(description="Text Preview")
+    def short_text(self, obj):
+        """Show first 50 characters of review text"""
+        if len(obj.text) > 50:
+            return f"{obj.text[:50]}..."
+        return obj.text
+
+    @admin.display(boolean=True, description="Recent")
+    def is_recent(self, obj):
+        """Check if review was created in last 7 days"""
+        from django.utils import timezone
+
+        return (timezone.now() - obj.date).days <= 7
